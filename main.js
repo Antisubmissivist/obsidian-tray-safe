@@ -16,8 +16,12 @@ const getRemote = () => {
   return null;
 };
 
-const ICON =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB4klEQVR42n2TvWuUQRDGf7O777734SGCEjBpPFAQRAULq9T+B4Ih2tiZf0CweBEOGxsb+xA8UliksrA2YJUQ0igckYAGIwYEEy/38b47FnsX75LzBhaWmXmemXl2RxixbEHrLqXe6WE0ILhBIAcxqE/QPuw2lqUVAyqSZWouf8d+bfPKGh4CNaaZ8CcE3ppfLHGHjgA8W9TX56s8OWxHWuQ/YI0UtQr8PqLZaMqiPF3QujN8Mgbb7SB5HzOtAZegPiWg2NxwyxnLVWvw3S46ewW5NDuoJBOqC/zcQ/Z2kUoZQo/rDkAEQoDaBZirg2r0jeEHvk4bdCfeRVAHoAF8Cp83YPtjLK5ntIs+78GXIiFw8lCoQlqGcvUseJQkBCiKEU1OggL9HuR9MGZcBh0BuwSsO0UgAnkPLs7AvQdQqvwjHXYHcf73q3CwDz4ZJTDQPYbb83Dj7tRvxI9v8G4FqtUBgSiiIc6/tQ4zc9M72PoQc0MAYxAnBTu5knuPHOxjVl4iQw0mCWgTNPFoUUAeaJnGqrQU3pwrY52DtEJISgR/6iQlQlohOIfWytigrL1oyqbLMjVssHRocM5yH/AyZRcKJT86Zq3f5bGqjqdmj/QmcK0oJu+D94RC+fJ8WTaH6/wX9uu62DmQQaIAAAAASUVORK5CYII=";
+// Official Obsidian mark, extracted from resources/obsidian.asar:/icon.png and
+// downscaled to 16px (1x) + 32px (2x) so the Windows tray stays crisp at 125-200% DPI.
+const ICON_16 =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAADIklEQVR42n1TS2hcVRj+/nPOPfee+5hXxtJWEWKrpZZWbFyoCxPERRA3Fm4FK9hCiUKhIHTj6s6lEFdu1ESMIEqr0BlENwFRbOODVNGF2jrSuqig0ZrnTGcymenMPb8LaYwu/Fbf5nstPuA/YGbihAUAvP9y86WPXu13pk7+cQwALiSs8H9gMN3is9OtqU9mMp6datnXJprtEyM/HwSAOK7KrRramlypgEZ2wvP1+pkwCA41mjcymzGuzAvZavauOYEz8uJ7hbUEiUiRWgAQm1YVUJqSDf32mfK24FCnf6NvIiFbayzb7fagWIqGJXXPJjFrJJVNmbiVTinZ6hureeXisV7Ws9oIpTRh9fcBXCNVJpqDQqH0+FDhz0fSlGw1ZgkAassU3rvH39nt2ADIhHEFNlqMfo/hBQTpgLTLNhOiBAA/Ls7RZoNKZU4ATN9/vrYrCIz0cyJzPIJ0AOUQtCFoj9gLlXA8sYOZaWxs7J8J9foSA8Szb//y7Iev/wbHJXZcgvYIbkBQmqANkXItlMvjRMRLdTAAUAIWKcgeP/D1PcJRlxvLG+rRp3bgyeeHqd20uPJVD6vX+1DaggSsEgbdzsbokbT0ZbXKUmF0TuAzWCuzk54TOtFQd3D54oq664DByuI6ln+9CbIGd+4qw7KFsBA3+3jrzaTxYBxjjQDgufvmb4crfpKaQiILQNDyynU0VltwXAmtFYb3bMfo+L0syeX15qDXaQ/uPjpZXhAAMBAwSgvf+Iq8ULEfKnhGIV/yURzKI1eIsHCtgYvnr9ooDASkPXV0sryQJBeUjOOqPPvp+MpDu49diqIoDgINUszNZpukUDDGheu5CCM/G2xoud5tfXF88o4T9fo+OT39hBW12uEsjqvylfMPfyB19nR5W0mEoS/YAn7gwTNeZnxjA99HlA9w9Yel00TEMWIA+Pt1tdrhbGLiW6dybv+5XEk+02p1F6WQXd/4KOSGZKlQFoViUWqP2tt3h98AQFzDv78wM/NAP46r8kjltne/m7+0L+fnDgqHRknaF5QrPi7mSx3PM7X0nfsbScKCQAwAfwEkMjiOMhwG1wAAAABJRU5ErkJggg==";
+const ICON_32 =
+  "data:image/png;base64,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";
 
 const DEFAULTS = {
   runInBackground: true,
@@ -34,6 +38,8 @@ const DEFAULTS = {
   autoCommit: false,
   commitOnHide: false,
   minCommitIntervalMin: 5,
+  diagnosticLog: true,
+  autoRecover: true,
 };
 
 module.exports = class TraySafePlugin extends Plugin {
@@ -80,16 +86,20 @@ module.exports = class TraySafePlugin extends Plugin {
     });
 
     this.addSettingTab(new TraySafeSettingTab(this.app, this));
-    console.log("[tray-safe] loaded, remote OK");
+    this.startWatchdog();
+    this.watchQuit();
+    this.installMainSentinel();
+    this.startRendererWatcher();
+    this.log("loaded (remote OK, tray=" + this.trayAlive() + ")");
   }
 
   onunload() {
+    this.log("unloading");
+    this.stopWatchdog();
+    this.unwatchQuit();
     this.unregisterHotkeys();
     this.allowClose();
-    if (this.tray) {
-      try { this.tray.destroy(); } catch (_) {}
-      this.tray = null;
-    }
+    this.destroyTray();
     // never leave the user with an invisible window
     for (const win of this.liveWindows()) {
       try {
@@ -114,7 +124,9 @@ module.exports = class TraySafePlugin extends Plugin {
       win.on("closed", () => {
         this.windows.delete(win);
         this.maximized.delete(win);
+        this.log("window closed (remaining: " + (this.liveWindows().length) + ")");
       });
+      if (this.onMainClose) win.on("close", this.onMainClose);
     } catch (e) {
       console.error("[tray-safe] trackWindow failed", e);
     }
@@ -224,8 +236,16 @@ module.exports = class TraySafePlugin extends Plugin {
     for (const win of this.liveWindows()) {
       try {
         win.setSkipTaskbar(this.settings.hideTaskbarIcon);
+        if (!win.isVisible()) win.show();
         if (win.isMinimized()) win.restore();
         if (this.maximized.has(win) && !win.isMaximized()) win.maximize();
+        // focus() alone loses to the Windows foreground lock when the request
+        // comes from a background process, so raise the window explicitly.
+        try { win.moveTop(); } catch (_) {}
+        try {
+          win.setAlwaysOnTop(true);
+          win.setAlwaysOnTop(false);
+        } catch (_) {}
         win.focus();
         if (this.settings.forceRepaint) this.repaint(win);
       } catch (e) {
@@ -240,8 +260,16 @@ module.exports = class TraySafePlugin extends Plugin {
     });
   }
 
+  isAnyFocused() {
+    return this.liveWindows().some((w) => {
+      try { return w.isFocused(); } catch (_) { return false; }
+    });
+  }
+
+  // Hide only when the user is actually looking at the window. A visible but
+  // backgrounded window must come to the front instead of disappearing.
   toggle() {
-    if (this.isAnyVisible()) this.hideAll();
+    if (this.isAnyVisible() && this.isAnyFocused()) this.hideAll();
     else this.showAll();
   }
 
@@ -261,21 +289,62 @@ module.exports = class TraySafePlugin extends Plugin {
 
   // ---------- keep alive on window close ----------
 
+  // Three layers, because the obvious one has a race.
+  //
+  // Obsidian's main process does, per window:
+  //   win.on("close", e => { ...; setTimeout(() => {
+  //     !e.defaultPrevented && !win.isDestroyed() && win.destroy() }, 3000) })
+  // and app.on("window-all-closed", () => app.quit()).
+  //
+  // So cancelling the DOM beforeunload keeps the window on screen but does NOT
+  // set defaultPrevented on the main-process event. Our win.on("close") handler
+  // does set it — but it runs over @electron/remote, i.e. main -> renderer IPC,
+  // then a sendSync back. If the renderer is busy for 3s (large vault indexing,
+  // sync, a slow plugin) that round trip misses the deadline, the window is
+  // destroyed, and Obsidian quits. That is the "it silently disappeared" bug.
+  //
+  // Layer 1 kills the problem at the source: intercept the titlebar close
+  // button in the DOM so no close event is ever generated. Fully synchronous,
+  // no IPC, cannot lose a race. Layers 2 and 3 still cover Alt+F4 and the
+  // native frame.
   interceptClose() {
     if (this.onBeforeUnload) return;
+
     this.onBeforeUnload = (event) => {
       if (this.quitting) return;
+      this.log("beforeunload intercepted -> hiding");
       this.hideAll();
       event.stopImmediatePropagation();
       event.returnValue = false;
     };
     this.onMainClose = (event) => {
       if (this.quitting) return;
-      event.preventDefault();
+      try { event.preventDefault(); } catch (_) {}
+      this.log("main close intercepted");
+      this.hideAll();
     };
+
     window.addEventListener("beforeunload", this.onBeforeUnload, true);
-    // also intercept in main: counteracts Obsidian's 3s delayed force-close
-    this.win.on("close", this.onMainClose);
+    this.interceptTitlebar();
+    for (const win of this.liveWindows()) {
+      try { win.on("close", this.onMainClose); } catch (_) {}
+    }
+  }
+
+  interceptTitlebar() {
+    if (this.onTitlebarClick) return;
+    this.onTitlebarClick = (ev) => {
+      if (this.quitting || !this.settings.runInBackground) return;
+      const btn = ev.target && ev.target.closest && ev.target.closest(".titlebar-button.mod-close");
+      if (!btn) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      this.log("titlebar close intercepted (no close event emitted)");
+      this.hideAll();
+    };
+    // capture phase on window: runs before Obsidian's own handler
+    window.addEventListener("click", this.onTitlebarClick, true);
+    window.addEventListener("mousedown", this.onTitlebarClick, true);
   }
 
   allowClose() {
@@ -283,8 +352,15 @@ module.exports = class TraySafePlugin extends Plugin {
       window.removeEventListener("beforeunload", this.onBeforeUnload, true);
       this.onBeforeUnload = null;
     }
-    if (this.onMainClose && this.win) {
-      try { this.win.removeListener("close", this.onMainClose); } catch (_) {}
+    if (this.onTitlebarClick) {
+      window.removeEventListener("click", this.onTitlebarClick, true);
+      window.removeEventListener("mousedown", this.onTitlebarClick, true);
+      this.onTitlebarClick = null;
+    }
+    if (this.onMainClose) {
+      for (const win of this.liveWindows()) {
+        try { win.removeListener("close", this.onMainClose); } catch (_) {}
+      }
       this.onMainClose = null;
     }
   }
@@ -294,10 +370,7 @@ module.exports = class TraySafePlugin extends Plugin {
     // synchronous on purpose: app.quit() must not race the commit
     this.gitCommit({ reason: "quit", sync: true });
     this.allowClose();
-    if (this.tray) {
-      try { this.tray.destroy(); } catch (_) {}
-      this.tray = null;
-    }
+    this.destroyTray();
     this.unregisterHotkeys();
     try {
       this.remote.app.quit();
@@ -306,13 +379,45 @@ module.exports = class TraySafePlugin extends Plugin {
     }
   }
 
+  // Records who pulled the trigger. If Obsidian dies unattended, the log says
+  // whether a quit was requested at all or the window was force-destroyed.
+  watchQuit() {
+    try {
+      const app = this.remote.app;
+      this.onBeforeQuit = () => this.log("app before-quit (quitting=" + this.quitting + ")");
+      this.onWillQuit = () => this.log("app will-quit");
+      app.on("before-quit", this.onBeforeQuit);
+      app.on("will-quit", this.onWillQuit);
+    } catch (e) {
+      console.error("[tray-safe] watchQuit failed", e);
+    }
+  }
+
+  unwatchQuit() {
+    try {
+      const app = this.remote.app;
+      if (this.onBeforeQuit) app.removeListener("before-quit", this.onBeforeQuit);
+      if (this.onWillQuit) app.removeListener("will-quit", this.onWillQuit);
+    } catch (_) {}
+    this.onBeforeQuit = null;
+    this.onWillQuit = null;
+  }
+
   // ---------- tray ----------
 
+  trayImage() {
+    const { nativeImage } = this.remote;
+    const image = nativeImage.createFromDataURL(ICON_16);
+    // 2x representation: Windows asks for 24px at 150% DPI and 32px at 200%.
+    try { image.addRepresentation({ scaleFactor: 2, dataURL: ICON_32 }); } catch (_) {}
+    return image;
+  }
+
   createTray() {
-    const { Tray, Menu, nativeImage } = this.remote;
+    const { Tray, Menu } = this.remote;
+    this.destroyTray();
     try {
-      const image = nativeImage.createFromDataURL(ICON);
-      this.tray = new Tray(image);
+      this.tray = new Tray(this.trayImage());
       this.tray.setToolTip(
         this.settings.trayIconTooltip.replace("{{vault}}", this.app.vault.getName())
       );
@@ -325,10 +430,255 @@ module.exports = class TraySafePlugin extends Plugin {
         ])
       );
       this.tray.on("click", () => this.toggle());
+      this.pinTray();
+      this.log("tray created");
     } catch (e) {
       console.error("[tray-safe] tray creation failed", e);
+      this.log("tray creation FAILED: " + (e && e.message));
       new Notice("Tray Safe: could not create tray icon — see console.", 8000);
     }
+  }
+
+  // The Tray lives in the main process but is only reachable through an
+  // @electron/remote proxy. If that proxy is ever collected the icon vanishes
+  // with no error anywhere. Park a hard reference on the main-process global.
+  //
+  // One slot only: when the renderer is killed and the plugin loads again in a
+  // fresh renderer, the previous Tray is still alive in the main process and
+  // would leave a second, dead icon in the notification area. So destroy the
+  // old one before parking the new one.
+  pinTray() {
+    try {
+      const g = this.remote.getGlobal("global");
+      const prev = g.__traySafeTray;
+      if (prev) {
+        try {
+          if (!prev.isDestroyed()) prev.destroy();
+        } catch (_) {}
+      }
+      g.__traySafeTray = this.tray;
+    } catch (e) {
+      this.log("pinTray failed (non-fatal): " + (e && e.message));
+    }
+  }
+
+  destroyTray() {
+    if (!this.tray) return;
+    try { this.tray.destroy(); } catch (_) {}
+    try {
+      const g = this.remote.getGlobal("global");
+      if (g) g.__traySafeTray = null;
+    } catch (_) {}
+    this.tray = null;
+  }
+
+  trayAlive() {
+    if (!this.tray) return false;
+    try { return !this.tray.isDestroyed(); } catch (_) { return false; }
+  }
+
+  // ---------- watchdog ----------
+
+  // Explorer restarts, GPU driver resets and a collected remote proxy all kill
+  // the icon without throwing. Poll instead of trusting that it is still there.
+  startWatchdog() {
+    this.stopWatchdog();
+    this.watchdog = window.setInterval(() => {
+      try {
+        if (this.settings.createTrayIcon && !this.trayAlive()) {
+          this.log("watchdog: tray gone, recreating");
+          this.createTray();
+        }
+        // Global shortcuts survive less than you would hope; re-arm if dropped.
+        const { globalShortcut } = this.remote;
+        for (const accel of this.shortcuts || []) {
+          if (!globalShortcut.isRegistered(accel)) {
+            this.log("watchdog: hotkey lost, re-registering " + accel);
+            this.unregisterHotkeys();
+            this.registerHotkeys();
+            break;
+          }
+        }
+      } catch (e) {
+        console.error("[tray-safe] watchdog failed", e);
+      }
+    }, 20000);
+    this.registerInterval(this.watchdog);
+  }
+
+  stopWatchdog() {
+    if (this.watchdog) {
+      window.clearInterval(this.watchdog);
+      this.watchdog = null;
+    }
+  }
+
+  // ---------- crash sentinel ----------
+  //
+  // The UI lives in a separate renderer process. When that renderer dies the
+  // browser process survives with a dead window: Windows sees no crash, the
+  // plugin (which runs inside the renderer) dies with it and cannot log
+  // anything, and the user is left staring at a frozen Obsidian.
+  //
+  // So the tripwire has to live in the MAIN process and write to disk from
+  // there. Everything below runs main-process-side.
+
+  mainLogPath() {
+    const base = (process.env.APPDATA || "").replace(/\\/g, "/");
+    return base + "/obsidian/tray-safe-main.log";
+  }
+
+  mainFs() {
+    try {
+      return this.remote.require("fs");
+    } catch (_) {
+      return null;
+    }
+  }
+
+  mainWrite(msg) {
+    try {
+      const fs = this.mainFs();
+      if (!fs) return false;
+      fs.appendFileSync(this.mainLogPath(), new Date().toISOString() + "  [main] " + msg + "\n");
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // A function assigned onto a remote object still executes in the renderer,
+  // so it cannot outlive the crash it is meant to record. remote.require() is
+  // different: it loads the module in the MAIN process, where its top-level
+  // code runs and stays alive after the renderer is gone.
+  installMainSentinel() {
+    const dir = (process.env.APPDATA || "").replace(/\\/g, "/") + "/obsidian";
+    const modulePath = dir + "/tray-safe-sentinel.js";
+    const optsPath = dir + "/tray-safe-sentinel.json";
+    const source = [
+      "const fs = require('fs');",
+      "const path = require('path');",
+      "const electron = require('electron');",
+      "const app = electron.app;",
+      "const dir = path.dirname(process.argv[0] || '');",
+      "const base = process.env.APPDATA || '';",
+      "const logFile = path.join(base, 'obsidian', 'tray-safe-main.log');",
+      "const opts = { autoRecover: true };",
+      "try { Object.assign(opts, JSON.parse(fs.readFileSync(path.join(base, 'obsidian', 'tray-safe-sentinel.json'), 'utf8'))); } catch (e) {}",
+      "const write = (m) => { try { fs.appendFileSync(logFile, new Date().toISOString() + '  [main] ' + m + '\\n'); } catch (e) {} };",
+      "if (app.__traySafeSentinelLoaded) { write('sentinel module already loaded'); }",
+      "else {",
+      "  app.__traySafeSentinelLoaded = true;",
+      "  let reloads = 0;",
+      "  let windowStart = Date.now();",
+      "  app.on('render-process-gone', (event, contents, details) => {",
+      "    write('RENDER-PROCESS-GONE reason=' + details.reason + ' exitCode=' + details.exitCode);",
+      "    try {",
+      "      const t = global.__traySafeTray;",
+      "      if (t && !t.isDestroyed()) { t.destroy(); global.__traySafeTray = null; write('destroyed stale tray icon'); }",
+      "    } catch (e) { write('tray cleanup failed: ' + (e && e.message)); }",
+      "    if (!opts.autoRecover) return;",
+      "    if (details.reason === 'clean-exit') return;",
+      "    if (Date.now() - windowStart < 30000) return;",
+      "    if (reloads >= 3) { write('auto-reload skipped: too many'); return; }",
+      "    reloads++;",
+      "    windowStart = Date.now();",
+      "    write('auto-reloading renderer, reason=' + details.reason + ' attempt=' + reloads);",
+      "    try { contents.reload(); } catch (e) { write('auto-reload failed: ' + e.message); }",
+      "  });",
+      "  app.on('child-process-gone', (event, details) => {",
+      "    write('CHILD-PROCESS-GONE type=' + details.type + ' reason=' + details.reason + ' exitCode=' + details.exitCode);",
+      "  });",
+      "  app.on('web-contents-created', (event, contents) => {",
+      "    contents.on('unresponsive', () => write('RENDERER UNRESPONSIVE'));",
+      "    contents.on('responsive', () => write('RENDERER RESPONSIVE AGAIN'));",
+      "  });",
+      "  app.on('before-quit', () => write('app before-quit'));",
+      "  app.on('will-quit', () => write('app will-quit'));",
+      "  app.on('quit', (event, exitCode) => write('app quit exitCode=' + exitCode));",
+      "  write('sentinel module loaded in main process, pid=' + process.pid);",
+      "}",
+      "module.exports = { installed: true };",
+    ].join("\n");
+
+    try {
+      const fs = require("fs");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(modulePath, source, "utf8");
+      fs.writeFileSync(optsPath, JSON.stringify({ autoRecover: !!this.settings.autoRecover }), "utf8");
+      this.remote.require(modulePath);
+      this.log("main sentinel module loaded");
+    } catch (e) {
+      this.log("main sentinel FAILED: " + (e && e.message));
+      console.error("[tray-safe] main sentinel failed", e);
+    }
+    const reachable = this.mainFs() !== null;
+    this.mainWrite(
+      "renderer pid=" + process.pid + " browser pid=" + process.ppid + " mainFs=" + (reachable ? "ok" : "unavailable")
+    );
+  }
+
+  // A detached watcher outlives the renderer, so it can still tell us exactly
+  // when the UI process died and what its memory looked like on the way out.
+  startRendererWatcher() {
+    try {
+      const fs = require("fs");
+      const cp = require("child_process");
+      const dir = (process.env.APPDATA || "").replace(/\\/g, "/") + "/obsidian";
+      const scriptPath = dir + "/tray-safe-watch.ps1";
+      const logFile = this.mainLogPath();
+      const rendererPid = process.pid;
+      const browserPid = process.ppid;
+      const ps = [
+        "param([int]$Renderer,[int]$Browser,[string]$Log)",
+        "$ErrorActionPreference='SilentlyContinue'",
+        "function W($m){try{Add-Content -LiteralPath $Log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss.fff') + '  [watch] ' + $m)}catch{}}",
+        "W ('watching renderer=' + $Renderer + ' browser=' + $Browser)",
+        "$last=Get-Date",
+        "while($true){",
+        "  Start-Sleep -Seconds 2",
+        "  $r=Get-Process -Id $Renderer -ErrorAction SilentlyContinue",
+        "  if(-not $r){",
+        "    $b=Get-Process -Id $Browser -ErrorAction SilentlyContinue",
+        "    W ('RENDERER VANISHED at ' + (Get-Date).ToString('HH:mm:ss.fff') + ' browser_alive=' + [bool]$b)",
+        "    break",
+        "  }",
+        "  if(((Get-Date)-$last).TotalSeconds -ge 30){",
+        "    $last=Get-Date",
+        "    W ('alive ws=' + [math]::Round($r.WorkingSet64/1MB) + 'MB cpu=' + [math]::Round($r.CPU,1) + 's threads=' + $r.Threads.Count)",
+        "  }",
+        "}",
+      ].join("\r\n");
+      fs.writeFileSync(scriptPath, ps, "utf8");
+      const child = cp.spawn(
+        "powershell.exe",
+        ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", scriptPath, "-Renderer", String(rendererPid), "-Browser", String(browserPid), "-Log", logFile],
+        { windowsHide: true, detached: true, stdio: "ignore" }
+      );
+      child.unref();
+      this.log("renderer watcher started (pid=" + rendererPid + ")");
+    } catch (e) {
+      this.log("renderer watcher FAILED: " + (e && e.message));
+      console.error("[tray-safe] renderer watcher failed", e);
+    }
+  }
+
+  // ---------- diagnostics ----------
+
+  // Obsidian's console is gone the moment the process dies, which is exactly
+  // when we need the evidence. Append lifecycle events to a file instead.
+  logPath() {
+    const dir = this.app.vault.configDir + "/plugins/" + this.manifest.id;
+    return normalizePath(dir + "/tray-safe.log");
+  }
+
+  log(msg) {
+    const line = new Date().toISOString() + "  " + msg + "\n";
+    console.log("[tray-safe] " + msg);
+    if (!this.settings || !this.settings.diagnosticLog) return;
+    const a = this.app.vault.adapter;
+    const p = this.logPath();
+    a.append(p, line).catch(() => a.write(p, line).catch(() => {}));
   }
 
   applyTaskbarPreference() {
@@ -475,12 +825,55 @@ class TraySafeSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName("Show tray icon")
+      .setDesc("The official Obsidian mark in the notification area.")
+      .addToggle((t) =>
+        t.setValue(s.createTrayIcon).onChange(async (v) => {
+          s.createTrayIcon = v;
+          await this.plugin.save();
+          if (v) this.plugin.createTray();
+          else this.plugin.destroyTray();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Diagnostic log")
+      .setDesc(
+        "Appends lifecycle events to .obsidian/plugins/tray-safe/tray-safe.log. Leave on: if Obsidian vanishes again, this file says who killed it."
+      )
+      .addToggle((t) =>
+        t.setValue(s.diagnosticLog).onChange(async (v) => {
+          s.diagnosticLog = v;
+          await this.plugin.save();
+        })
+      )
+      .addButton((b) =>
+        b.setButtonText("Rebuild tray").onClick(() => {
+          this.plugin.createTray();
+          new Notice(this.plugin.trayAlive() ? "托盘图标已重建" : "重建失败,见控制台");
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Force repaint on restore")
       .setDesc("Extra safety nudge for hybrid-GPU laptops. Leave on unless you see flicker.")
       .addToggle((t) =>
         t.setValue(s.forceRepaint).onChange(async (v) => {
           s.forceRepaint = v;
           await this.plugin.save();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("自动修复渲染进程崩溃")
+      .setDesc(
+        "Obsidian 的界面跑在独立进程里,那个进程死掉时 Windows 不会有任何崩溃记录(所以看起来像“无声消失”)。打开后,主进程会在渲染进程异常死亡时自动重载窗口,并把原因写进 %APPDATA%\\obsidian\\tray-safe-main.log。"
+      )
+      .addToggle((t) =>
+        t.setValue(s.autoRecover).onChange(async (v) => {
+          s.autoRecover = v;
+          await this.plugin.save();
+          this.plugin.installMainSentinel();
         })
       );
 
