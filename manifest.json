@@ -1,7 +1,7 @@
 {
   "id": "tray-safe",
   "name": "Tray Safe",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "minAppVersion": "1.13.0",
   "description": "Keep running in the system tray when the window is closed, and always get the window back: it is minimized instead of hidden, and reloaded after a crash.",
   "author": "Antist",

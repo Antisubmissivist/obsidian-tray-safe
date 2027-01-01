@@ -42,6 +42,9 @@ interface Shared { slots: Map<number, Slot>; reloads: number[] }
 const keeper = app as typeof app & { traySafe?: Shared };
 const shared: Shared = (keeper.traySafe ??= { slots: new Map(), reloads: [] });
 
+/** Each event brings things of its own. Written as a method, so that the listeners can name them. */
+type Listener = { run(...args: unknown[]): void }["run"];
+
 class Slot {
   readonly version = version;
   private options: Options | null = null;
@@ -61,9 +64,9 @@ class Slot {
   constructor(win: BrowserWindow) {
     this.win = win;
     const { webContents } = win;
-    const on = (target: NodeJS.EventEmitter, event: string, work: (...args: never[]) => void) => {
-      target.on(event, work as () => void);
-      this.undo.push(() => target.removeListener(event, work as () => void));
+    const on = (target: NodeJS.EventEmitter, event: string, work: Listener) => {
+      target.on(event, work);
+      this.undo.push(() => target.removeListener(event, work));
     };
     const watch = (w: BrowserWindow) => {
       on(w, "blur", () => (this.leftAt = Date.now()));
