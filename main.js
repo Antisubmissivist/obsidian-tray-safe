@@ -42,6 +42,108 @@ const DEFAULTS = {
   autoRecover: true,
 };
 
+// Runs in the MAIN process: written to disk by createTray() and loaded with
+// remote.require(). It must stay self-contained (no closures over this file).
+//
+// The tray has to live there. A Tray created from the renderer keeps its icon
+// when the renderer crashes, but its click handlers die with the renderer: the
+// result is an icon that ignores every click, plus a fresh one per reload.
+function mainTrayModule(module, require) {
+  const { app, Tray, Menu, BrowserWindow, nativeImage } = require("electron");
+  const fs = require("fs");
+  const path = require("path");
+  const logFile = path.join(app.getPath("userData"), "tray-safe-main.log");
+  const write = (m) => {
+    try { fs.appendFileSync(logFile, new Date().toISOString() + "  [tray] " + m + "\n"); } catch (_) {}
+  };
+
+  // One slot per window, shared between versions of this module.
+  const slots = app.__traySafeTrays || (app.__traySafeTrays = new Map());
+
+  // Used only when the renderer is dead or hung and cannot do it itself.
+  const forceShow = (win) => {
+    if (win.webContents.isCrashed()) {
+      write("renderer is dead, reloading it");
+      win.webContents.reload();
+    }
+    win.setSkipTaskbar(false);
+    win.show();
+    if (win.isMinimized()) win.restore();
+    win.moveTop();
+    win.focus();
+  };
+  const forceQuit = () => {
+    app.quit();
+    setTimeout(() => app.exit(0), 5000);
+  };
+
+  // Let the plugin do the work while its renderer answers, otherwise fall back.
+  const ask = (win, pluginId, method, timeout, fallback) => {
+    if (win.isDestroyed()) return fallback(win);
+    let settled = false;
+    const giveUp = (why) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      write(method + ": " + why + ", handled by main process");
+      fallback(win);
+    };
+    const timer = setTimeout(() => giveUp("renderer not answering"), timeout);
+    if (win.webContents.isCrashed()) return giveUp("renderer crashed");
+    const plugin = "window.app?.plugins?.plugins?.[" + JSON.stringify(pluginId) + "]";
+    win.webContents.executeJavaScript("!!" + plugin).then((ready) => {
+      if (settled) return;
+      if (!ready) return giveUp("plugin not loaded");
+      settled = true;
+      clearTimeout(timer);
+      return win.webContents.executeJavaScript("void " + plugin + "." + method + "()");
+    }).catch((e) => {
+      write(method + " failed: " + (e && e.message));
+      giveUp("renderer error");
+    });
+  };
+
+  const unmount = (winId) => {
+    const slot = slots.get(winId);
+    if (!slot) return;
+    slots.delete(winId);
+    if (!slot.win.isDestroyed()) slot.win.removeListener("closed", slot.onClosed);
+    if (!slot.tray.isDestroyed()) slot.tray.destroy();
+  };
+
+  const mount = (winId, opts) => {
+    unmount(winId);
+    const win = BrowserWindow.fromId(winId);
+    const image = nativeImage.createFromDataURL(opts.icon16);
+    // 2x representation: Windows asks for 24px at 150% DPI and 32px at 200%.
+    try { image.addRepresentation({ scaleFactor: 2, dataURL: opts.icon32 }); } catch (_) {}
+    const tray = new Tray(image);
+    const toggle = () => ask(win, opts.pluginId, "toggle", 1500, forceShow);
+    tray.setToolTip(opts.tooltip);
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: "Show / hide", click: toggle },
+        { label: "Quick note", click: () => ask(win, opts.pluginId, "quickNote", 1500, forceShow) },
+        { type: "separator" },
+        // Longer grace period: a busy renderer may still have notes to flush.
+        { label: "Quit Obsidian", click: () => ask(win, opts.pluginId, "quit", 10000, forceQuit) },
+      ])
+    );
+    tray.on("click", toggle);
+    const onClosed = () => unmount(winId);
+    win.once("closed", onClosed);
+    slots.set(winId, { tray, win, onClosed });
+    write("mounted for window " + winId + " (icons: " + slots.size + ")");
+  };
+
+  const alive = (winId) => {
+    const slot = slots.get(winId);
+    return !!slot && !slot.tray.isDestroyed();
+  };
+
+  module.exports = { mount, unmount, alive };
+}
+
 module.exports = class TraySafePlugin extends Plugin {
   async onload() {
     this.remote = getRemote();
@@ -55,7 +157,7 @@ module.exports = class TraySafePlugin extends Plugin {
     this.windows = new Set();
     this.maximized = new Set();
     this.shortcuts = [];
-    this.tray = null;
+    this.trayHost = null;
     this.quitting = false;
 
     this.win = this.remote.getCurrentWindow();
@@ -65,6 +167,12 @@ module.exports = class TraySafePlugin extends Plugin {
 
     if (this.settings.createTrayIcon) this.createTray();
     if (this.settings.runInBackground) this.interceptClose();
+    // Without run-in-background, closing the window is how Obsidian quits, and
+    // that path never goes through quit(). quit() has already committed.
+    this.registerDomEvent(window, "beforeunload", () => {
+      if (this.quitting || this.settings.runInBackground) return;
+      this.gitCommit({ reason: "quit", sync: true });
+    });
     this.registerHotkeys();
     this.applyLoginItem();
     this.applyTaskbarPreference();
@@ -126,7 +234,6 @@ module.exports = class TraySafePlugin extends Plugin {
         this.maximized.delete(win);
         this.log("window closed (remaining: " + (this.liveWindows().length) + ")");
       });
-      if (this.onMainClose) win.on("close", this.onMainClose);
     } catch (e) {
       console.error("[tray-safe] trackWindow failed", e);
     }
@@ -269,7 +376,9 @@ module.exports = class TraySafePlugin extends Plugin {
   // Hide only when the user is actually looking at the window. A visible but
   // backgrounded window must come to the front instead of disappearing.
   toggle() {
-    if (this.isAnyVisible() && this.isAnyFocused()) this.hideAll();
+    const hide = this.isAnyVisible() && this.isAnyFocused();
+    this.log("toggle by tray or hotkey -> " + (hide ? "hide" : "show"));
+    if (hide) this.hideAll();
     else this.showAll();
   }
 
@@ -326,9 +435,8 @@ module.exports = class TraySafePlugin extends Plugin {
 
     window.addEventListener("beforeunload", this.onBeforeUnload, true);
     this.interceptTitlebar();
-    for (const win of this.liveWindows()) {
-      try { win.on("close", this.onMainClose); } catch (_) {}
-    }
+    // Main window only: closing a popout must close it, not hide everything.
+    try { this.win.on("close", this.onMainClose); } catch (_) {}
   }
 
   interceptTitlebar() {
@@ -337,6 +445,9 @@ module.exports = class TraySafePlugin extends Plugin {
       if (this.quitting || !this.settings.runInBackground) return;
       const btn = ev.target && ev.target.closest && ev.target.closest(".titlebar-button.mod-close");
       if (!btn) return;
+      // Obsidian forwards clicks from its other windows (settings, popouts) to
+      // this listener. Their X must close them, not hide the whole app.
+      if (btn.ownerDocument !== document) return;
       ev.preventDefault();
       ev.stopImmediatePropagation();
       this.log("titlebar close intercepted (no close event emitted)");
@@ -358,9 +469,7 @@ module.exports = class TraySafePlugin extends Plugin {
       this.onTitlebarClick = null;
     }
     if (this.onMainClose) {
-      for (const win of this.liveWindows()) {
-        try { win.removeListener("close", this.onMainClose); } catch (_) {}
-      }
+      try { this.win.removeListener("close", this.onMainClose); } catch (_) {}
       this.onMainClose = null;
     }
   }
@@ -405,32 +514,27 @@ module.exports = class TraySafePlugin extends Plugin {
 
   // ---------- tray ----------
 
-  trayImage() {
-    const { nativeImage } = this.remote;
-    const image = nativeImage.createFromDataURL(ICON_16);
-    // 2x representation: Windows asks for 24px at 150% DPI and 32px at 200%.
-    try { image.addRepresentation({ scaleFactor: 2, dataURL: ICON_32 }); } catch (_) {}
-    return image;
+  // require() in the main process caches by path, so the version is part of the
+  // file name: an updated plugin gets its new code without restarting Obsidian.
+  loadTrayHost() {
+    if (this.trayHost) return this.trayHost;
+    const file = require("path").join(
+      this.remote.app.getPath("userData"),
+      "tray-safe-tray-" + this.manifest.version + ".js"
+    );
+    require("fs").writeFileSync(file, "(" + mainTrayModule.toString() + ")(module, require);\n", "utf8");
+    this.trayHost = this.remote.require(file);
+    return this.trayHost;
   }
 
   createTray() {
-    const { Tray, Menu } = this.remote;
-    this.destroyTray();
     try {
-      this.tray = new Tray(this.trayImage());
-      this.tray.setToolTip(
-        this.settings.trayIconTooltip.replace("{{vault}}", this.app.vault.getName())
-      );
-      this.tray.setContextMenu(
-        Menu.buildFromTemplate([
-          { label: "Show / hide", click: () => this.toggle() },
-          { label: "Quick note", click: () => this.quickNote() },
-          { type: "separator" },
-          { label: "Quit Obsidian", click: () => this.quit() },
-        ])
-      );
-      this.tray.on("click", () => this.toggle());
-      this.pinTray();
+      this.loadTrayHost().mount(this.win.id, {
+        pluginId: this.manifest.id,
+        tooltip: this.settings.trayIconTooltip.replace("{{vault}}", this.app.vault.getName()),
+        icon16: ICON_16,
+        icon32: ICON_32,
+      });
       this.log("tray created");
     } catch (e) {
       console.error("[tray-safe] tray creation failed", e);
@@ -439,42 +543,14 @@ module.exports = class TraySafePlugin extends Plugin {
     }
   }
 
-  // The Tray lives in the main process but is only reachable through an
-  // @electron/remote proxy. If that proxy is ever collected the icon vanishes
-  // with no error anywhere. Park a hard reference on the main-process global.
-  //
-  // One slot only: when the renderer is killed and the plugin loads again in a
-  // fresh renderer, the previous Tray is still alive in the main process and
-  // would leave a second, dead icon in the notification area. So destroy the
-  // old one before parking the new one.
-  pinTray() {
-    try {
-      const g = this.remote.getGlobal("global");
-      const prev = g.__traySafeTray;
-      if (prev) {
-        try {
-          if (!prev.isDestroyed()) prev.destroy();
-        } catch (_) {}
-      }
-      g.__traySafeTray = this.tray;
-    } catch (e) {
-      this.log("pinTray failed (non-fatal): " + (e && e.message));
-    }
-  }
-
   destroyTray() {
-    if (!this.tray) return;
-    try { this.tray.destroy(); } catch (_) {}
-    try {
-      const g = this.remote.getGlobal("global");
-      if (g) g.__traySafeTray = null;
-    } catch (_) {}
-    this.tray = null;
+    if (!this.trayHost) return;
+    try { this.trayHost.unmount(this.win.id); } catch (_) {}
   }
 
   trayAlive() {
-    if (!this.tray) return false;
-    try { return !this.tray.isDestroyed(); } catch (_) { return false; }
+    if (!this.trayHost) return false;
+    try { return this.trayHost.alive(this.win.id); } catch (_) { return false; }
   }
 
   // ---------- watchdog ----------
@@ -573,13 +649,10 @@ module.exports = class TraySafePlugin extends Plugin {
       "  let windowStart = Date.now();",
       "  app.on('render-process-gone', (event, contents, details) => {",
       "    write('RENDER-PROCESS-GONE reason=' + details.reason + ' exitCode=' + details.exitCode);",
-      "    try {",
-      "      const t = global.__traySafeTray;",
-      "      if (t && !t.isDestroyed()) { t.destroy(); global.__traySafeTray = null; write('destroyed stale tray icon'); }",
-      "    } catch (e) { write('tray cleanup failed: ' + (e && e.message)); }",
       "    if (!opts.autoRecover) return;",
       "    if (details.reason === 'clean-exit') return;",
       "    if (Date.now() - windowStart < 30000) return;",
+      "    if (Date.now() - windowStart > 600000) reloads = 0;",
       "    if (reloads >= 3) { write('auto-reload skipped: too many'); return; }",
       "    reloads++;",
       "    windowStart = Date.now();",
@@ -705,6 +778,8 @@ module.exports = class TraySafePlugin extends Plugin {
     const bind = (accel, fn) => {
       if (!accel) return;
       try {
+        // Still held by a crashed renderer? Only our own app shows up here.
+        if (globalShortcut.isRegistered(accel)) globalShortcut.unregister(accel);
         if (globalShortcut.register(accel, fn)) this.shortcuts.push(accel);
         else new Notice("Tray Safe: hotkey \"" + accel + "\" is taken by another app.", 8000);
       } catch (e) {
