@@ -1,0 +1,38 @@
+# A pushed version tag builds the plugin here, signs a proof of where it was built, and publishes both files.
+name: Release
+on:
+  push:
+    tags: ["*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: The tag must be the version in the manifest
+        run: test "$(node -p 'require("./manifest.json").version')" = "$TAG"
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+      - run: gh release create "$TAG" main.js manifest.json --verify-tag --title "$TAG" --notes "$(git log -1 --format=%B | sed '/^Co-Authored-By:/d')"

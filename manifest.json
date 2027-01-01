@@ -1,10 +1,10 @@
 {
-    "id":  "tray-safe",
-    "name":  "Tray Safe",
-    "version":  "1.3.3",
-    "minAppVersion":  "1.5.0",
-    "description":  "Run from the system tray with a recoverable window: minimises instead of hiding, so a lost compositing surface can never leave you with a black or unreachable window.",
-    "author":  "Antist",
-    "authorUrl":  "https://github.com/Antisubmissivist/obsidian-tray-safe",
-    "isDesktopOnly":  true
+  "id": "tray-safe",
+  "name": "Tray Safe",
+  "version": "1.4.0",
+  "minAppVersion": "1.13.0",
+  "description": "Keep running in the system tray when the window is closed, and always get the window back: it is minimized instead of hidden, and reloaded after a crash.",
+  "author": "Antist",
+  "authorUrl": "https://github.com/Antisubmissivist",
+  "isDesktopOnly": true
 }

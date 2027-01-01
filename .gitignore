@@ -1,4 +1,6 @@
 node_modules/
+main.js
+dist/
 data.json
 .DS_Store
 *.log
